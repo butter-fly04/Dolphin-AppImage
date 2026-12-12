@@ -3,18 +3,31 @@
 set -eu
 
 ARCH=$(uname -m)
-VERSION=$(pacman -Q PACKAGENAME | awk '{print $2; exit}') # example command to get version of application here
+VERSION=$(pacman -Q dolphin | awk '{print $2; exit}')
 export ARCH VERSION
 export OUTPATH=./dist
 export ADD_HOOKS="self-updater.hook"
 export UPINFO="gh-releases-zsync|${GITHUB_REPOSITORY%/*}|${GITHUB_REPOSITORY#*/}|latest|*$ARCH.AppImage.zsync"
-export ICON=PATH_OR_URL_TO_ICON
-export DESKTOP=PATH_OR_URL_TO_DESKTOP_ENTRY
+export ICON=/usr/share/icons/hicolor/scalable/apps/org.kde.dolphin.svg
+export DESKTOP=/usr/share/applications/org.kde.dolphin.desktop
+export STARTUPWMCLASS=dolphin
+export DEPLOY_KF=1
 
-# Deploy dependencies
-quick-sharun /PATH/TO/BINARY_AND_LIBRARIES_HERE
+# Deploy dependencies. Konsole is bundled so Dolphin's built-in terminal
+# panel (F4) and the "Open Terminal" action work inside the AppImage.
+quick-sharun \
+	/usr/bin/dolphin                                        \
+	/usr/bin/konsole                                        \
+	/usr/share/dolphin                                      \
+	/usr/lib/qt6/plugins/kf6/parts/konsolepart.so
 
-# Additional changes can be done in between here
+# Konsole's notification definitions (non-executable, so copy them manually)
+mkdir -p ./AppDir/share/knotifications6
+cp -v /usr/share/knotifications6/*.notifyrc ./AppDir/share/knotifications6/
+
+# Konsole's service menu ("Open Konsole here")
+mkdir -p ./AppDir/share/kio
+cp -rv /usr/share/kio/servicemenus ./AppDir/share/kio/
 
 # Turn AppDir into AppImage
 quick-sharun --make-appimage
